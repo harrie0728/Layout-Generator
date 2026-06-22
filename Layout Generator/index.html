@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Layout Generator</title>
+    <link rel="icon" type="image/png" href="assets/icon.png" />
+    <link rel="apple-touch-icon" href="assets/icon.png" />
+    <link href="vendor/fonts/poppins.css" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/style.css" />
+    <script src="vendor/sortable/sortable.min.js"></script>
+    <script src="vendor/html2pdf/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="app-header">
+            <div>
+                <p class="eyebrow">Photo layout tool</p>
+                <h1>Layout Generator</h1>
+                <p>Upload photos, arrange print-ready pages, and export clean PDF or DOCX files.</p>
+            </div>
+            <div class="theme-switch" role="group" aria-label="Theme mode">
+                <button id="dayModeBtn" class="theme-option active" type="button" aria-pressed="true">Day</button>
+                <button id="nightModeBtn" class="theme-option" type="button" aria-pressed="false">Night</button>
+                <button id="liquidGlassModeBtn" class="theme-option liquid-option" type="button" aria-pressed="false">Liquid Glass</button>
+            </div>
+        </header>
+
+        <section class="controls">
+            <div class="control-group">
+                <label for="imageUpload">Upload Images</label>
+                <input type="file" id="imageUpload" accept="image/*" multiple="" />
+            </div>
+            <div class="control-group">
+                <label for="photoSize">Photo Size</label>
+                <select id="photoSize">
+                    <option value="1x1">1x1 inches</option>
+                    <option value="2x2">2x2 inches</option>
+                    <option value="mixed">1x1 and 2x2 (click photo to set)</option>
+                    <option value="wallet">Wallet size (2x3)</option>
+                    <option value="3r">3R (3.5x5)</option>
+                    <option value="4r">4R (4x6)</option>
+                    <option value="id_picture">ID picture</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="paperSize">Paper Size</label>
+                <select id="paperSize">
+                    <option value="a4">A4 (8.27 x 11.69 in)</option>
+                    <option value="short">Short Bond (8.5 x 11 in)</option>
+                    <option value="long">Long Bond (8.5 x 13 in)</option>
+                    <option value="photo">Photo Paper A4</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="paperOrientation">Orientation</label>
+                <select id="paperOrientation">
+                    <option value="portrait">Portrait</option>
+                    <option value="landscape">Landscape</option>
+                </select>
+            </div>
+            <div class="control-actions">
+                <button id="openBgToolBtn" type="button" class="secondary-btn">Background Remover</button>
+                <button id="bwToggleBtn" type="button" class="secondary-btn">B&amp;W: OFF</button>
+                <button id="borderToggleBtn" type="button" class="secondary-btn">Border: OFF</button>
+                <button id="generateBtn" type="button">Generate Layout</button>
+                <button id="exportBtn" type="button" style="display:none;">Export to PDF</button>
+                <button id="exportDocxBtn" type="button" style="display:none;">Export to DOCX</button>
+            </div>
+        </section>
+
+        <section class="workspace">
+            <div class="section-heading">
+                <div>
+                    <h2>Images</h2>
+                    <p>Drag to reorder. Drag outside the gallery to delete.</p>
+                </div>
+            </div>
+            <div id="gallery" class="gallery"></div>
+        </section>
+
+        <section class="preview-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Layout Preview</h2>
+                    <p>Review pages before exporting or editing.</p>
+                </div>
+                <button id="editPdfBtn" type="button" class="secondary-btn" style="display:none;">Edit</button>
+            </div>
+            <div id="printPreview" class="print-preview"></div>
+        </section>
+    </div>
+
+    <div id="qtyModal" class="modal" aria-hidden="true">
+        <div class="modal-content">
+            <h3>Photo Details</h3>
+            <p>Set quantities or add a custom description for this picture.</p>
+
+            <div id="qtyGroup1" class="input-group">
+                <label>1x1 pieces:</label>
+                <input type="number" id="qty1x1" min="0" value="0" />
+            </div>
+            <div id="qtyGroup2" class="input-group">
+                <label>2x2 pieces:</label>
+                <input type="number" id="qty2x2" min="0" value="0" />
+            </div>
+
+            <div class="input-group" style="margin-top: 15px;">
+                <label>Description:</label>
+                <input type="text" id="descText" placeholder="Add text here" style="width: 150px;" />
+            </div>
+            <div class="input-group">
+                <label>Font Style:</label>
+                <select id="descFont" style="width: 150px;">
+                    <option value="Arial">Arial</option>
+                    <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                    <option value="'Courier New', Courier, monospace">Courier New</option>
+                    <option value="Georgia, serif">Georgia</option>
+                    <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+                    <option value="Verdana, sans-serif">Verdana</option>
+                    <option value="Impact, fantasy">Impact</option>
+                </select>
+            </div>
+            <div class="format-buttons">
+                <button id="boldBtn" class="format-btn" type="button">Bold</button>
+                <button id="italicBtn" class="format-btn" type="button">Italic</button>
+            </div>
+
+            <div class="modal-buttons">
+                <button id="saveQtyBtn" type="button">Save</button>
+                <button id="cancelQtyBtn" class="cancel-btn" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="idModal" class="modal" aria-hidden="true">
+        <div class="modal-content">
+            <h3>ID Picture Settings</h3>
+
+            <p style="margin-bottom: 5px; font-weight: bold;">Size Format</p>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 8px;">
+                    <input type="radio" name="idSizeMode" value="standard" checked="" />
+                    Identification card size (8.56 x 5.4 cm)
+                </label>
+                <label style="display: block; margin-bottom: 8px;">
+                    <input type="radio" name="idSizeMode" value="custom" />
+                    Custom size
+                </label>
+
+                <div id="customIdGroup" style="display: none; margin-left: 20px; background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="number" id="customIdW" step="0.01" placeholder="Width" style="width: 70px;" />
+                        <span style="font-weight:bold; color:#7f8c8d;">x</span>
+                        <input type="number" id="customIdH" step="0.01" placeholder="Height" style="width: 70px;" />
+                        <select id="customIdUnit" style="padding: 8px; width: auto; font-size: 0.9em;">
+                            <option value="in">inches</option>
+                            <option value="cm">cm</option>
+                            <option value="mm">mm</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <p style="margin-bottom: 5px; font-weight: bold;">Layout Style</p>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 8px;">
+                    <input type="radio" name="idLayoutMode" value="paper" checked="" />
+                    Back to back paper
+                </label>
+                <label style="display: block; margin-bottom: 8px;">
+                    <input type="radio" name="idLayoutMode" value="image" />
+                    Back to back image
+                </label>
+            </div>
+
+            <div class="modal-buttons">
+                <button id="saveIdBtn" type="button">Save Settings</button>
+                <button id="cancelIdBtn" class="cancel-btn" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="alertModal" class="modal" aria-hidden="true">
+        <div class="modal-content" style="text-align: center;">
+            <h3 style="color: #e74c3c;">Notice</h3>
+            <p id="alertMessage" style="margin-bottom: 20px; font-weight: 500;"></p>
+            <button id="closeAlertBtn" type="button" style="width: 100%;">OK</button>
+        </div>
+    </div>
+
+    <div id="confirmModal" class="modal confirm-modal" aria-hidden="true">
+        <div class="modal-content confirm-content">
+            <h3 id="confirmTitle">Unsaved Changes</h3>
+            <p id="confirmMessage">Are you sure you want to close this? Unsaved changes will not be saved.</p>
+            <div class="modal-buttons">
+                <button id="confirmOkBtn" type="button">Discard Changes</button>
+                <button id="confirmSaveBtn" class="secondary-btn confirm-save-btn" type="button">Save &amp; Close</button>
+                <button id="confirmCancelBtn" class="ghost-btn" type="button">Continue Editing</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bgModelModal" class="modal bg-model-modal" aria-hidden="true">
+        <div class="modal-content bg-model-content">
+            <div class="modal-header">
+                <div>
+                    <h3>Download Fast Model</h3>
+                    <p>The background remover needs a one-time fast model download before it can be used.</p>
+                </div>
+            </div>
+            <div class="model-progress-card">
+                <div class="model-progress-top">
+                    <strong id="bgModelTitle">Fast model required</strong>
+                    <span id="bgModelPercent">0%</span>
+                </div>
+                <div class="bg-progress model-progress" aria-hidden="true">
+                    <span id="bgModelProgressFill" style="width:0%"></span>
+                </div>
+                <p id="bgModelStatus">Download the fast model once. After it finishes, the background remover will open normally.</p>
+                <small id="bgModelDetail">This can take a little while the first time, depending on the connection.</small>
+            </div>
+            <div class="modal-buttons">
+                <button id="downloadBgModelBtn" type="button">Download Fast Model</button>
+                <button id="cancelBgModelBtn" class="ghost-btn" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bgToolModal" class="modal bg-tool-modal" aria-hidden="true">
+        <div class="modal-content bg-tool-content">
+            <div class="modal-header">
+                <div>
+                    <h3>Background Remover</h3>
+                    <p>Upload photos here, remove their backgrounds, then add the results to the layout.</p>
+                </div>
+                <button id="closeBgToolBtn" type="button" class="ghost-btn">Close</button>
+            </div>
+
+            <label class="bg-upload-box" for="bgToolUpload">
+                <input type="file" id="bgToolUpload" accept="image/*" multiple="" />
+                <span>Choose images for background removal</span>
+                <small>Runs in the browser using IMG.LY background-removal-js.</small>
+            </label>
+
+            <div class="bg-tool-actions">
+                <button id="bgToolRemoveBtn" type="button">Remove Background</button>
+                <button id="bgToolAddSelectedBtn" type="button" class="secondary-btn">Add Selected to Layout</button>
+                <button id="bgToolAddAllBtn" type="button" class="secondary-btn">Add All Results</button>
+                <button id="bgToolClearBtn" type="button" class="ghost-btn">Clear</button>
+            </div>
+
+            <p id="bgToolStatus" class="bg-tool-status">Upload one or more images to begin.</p>
+            <div id="bgToolList" class="bg-tool-list"></div>
+        </div>
+    </div>
+
+    <div id="bgPreviewModal" class="modal bg-preview-modal" aria-hidden="true">
+        <div class="modal-content bg-preview-content">
+            <div class="modal-header">
+                <div>
+                    <h3>Background Removed Preview</h3>
+                    <p id="bgPreviewTitle">Compare the original image and the transparent result.</p>
+                </div>
+                <button id="closeBgPreviewBtn" type="button" class="ghost-btn">Close</button>
+            </div>
+            <div class="bg-full-compare">
+                <figure>
+                    <figcaption>Before</figcaption>
+                    <img id="bgPreviewOriginal" alt="Original image preview" />
+                </figure>
+                <figure class="bg-transparent-preview">
+                    <figcaption>After</figcaption>
+                    <img id="bgPreviewResult" alt="Background removed preview" />
+                </figure>
+            </div>
+            <div class="modal-buttons">
+                <button id="downloadBgPreviewBtn" type="button">Download Result</button>
+                <button id="addBgPreviewBtn" type="button" class="secondary-btn">Add to Layout</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdfEditorModal" class="pdf-editor-modal" aria-hidden="true">
+        <div class="editor-toolbar">
+            <div>
+                <strong>Edit Layout</strong>
+                <span>Move, resize, add text, edit labels, and save the finished document.</span>
+            </div>
+            <div class="editor-toolset">
+                <button id="editorMoveToolBtn" type="button" class="secondary-btn active">Select</button>
+                <button id="editorAddTextBtn" type="button" class="secondary-btn">Add Text</button>
+                <select id="editorFontSelect" aria-label="Text font"></select>
+                <input id="editorFontSizeInput" type="number" min="6" max="120" value="18" aria-label="Text size" />
+                <input id="editorTextColorInput" type="color" value="#111111" aria-label="Text color" />
+                <button id="duplicateEditorSelectionBtn" type="button" class="secondary-btn">Duplicate</button>
+                <button id="bringToFrontBtn" type="button" class="secondary-btn">To Front</button>
+                <button id="bringForwardBtn" type="button" class="secondary-btn">Forward</button>
+                <button id="sendBackwardBtn" type="button" class="secondary-btn">Backward</button>
+                <button id="sendToBackBtn" type="button" class="secondary-btn">To Back</button>
+            </div>
+            <div class="editor-actions">
+                <button id="deleteEditorSelectionBtn" type="button" class="secondary-btn">Delete Selected</button>
+                <button id="savePdfEditBtn" type="button">Save Changes</button>
+                <button id="saveEditedPdfBtn" type="button">Save PDF</button>
+                <button id="closePdfEditorBtn" type="button" class="ghost-btn">Close</button>
+            </div>
+        </div>
+        <div id="pdfEditorCanvas" class="print-preview export-mode pdf-editor-canvas"></div>
+    </div>
+
+    <script src="assets/script.js"></script>
+</body>
+</html>
